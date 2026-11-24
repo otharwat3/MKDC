@@ -1,0 +1,30 @@
+const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
+require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
+const {treatmentCategories,serviceCatalog,cairoNow}=require('../src/app/demo/catalog.ts');
+const {financialSummary}=require('../src/app/demo/finance.ts');
+const {installmentStatus,planStatus,dateLabel}=require('../src/app/demo/data.ts');
+assert.equal(treatmentCategories.length,6);assert.ok(treatmentCategories.includes('Other'));
+assert.ok(serviceCatalog.some(s=>s.type==='Checkup'));assert.ok(serviceCatalog.some(s=>s.type==='Teeth Whitening'));
+const plan={id:1,treatmentId:1,mode:'per-session',installments:[{id:'one',due:'',amount:6000,paid:500}]};
+const receipts=[{id:'receipt',treatmentId:1,installmentId:'one',date:'2026-10-25',amount:500,method:'Cash'}];
+const f=financialSummary(receipts,[],[plan],'2026-10-25','Month');
+assert.equal(f.collected,500);assert.equal(f.outstanding,5500);assert.equal(f.overdue,0);assert.equal(f.expectedWeek,0);assert.equal(f.expectedMonth,0);
+assert.equal(installmentStatus({...plan.installments[0],paid:0}),'Unscheduled');assert.equal(planStatus(plan),'Active');assert.equal(dateLabel(''),'No fixed date');
+const now=cairoNow();assert.match(now.date,/^\d{4}-\d{2}-\d{2}$/);assert.match(now.time,/^\d{2}:\d{2}$/);
+console.log('Patient workflow checks passed: fixed catalogue, Cairo defaults, undated partial payments, balances, and no false overdue forecasts.');
+
+const {resolveAppointment,reconcileVisitReceipts}=require('../src/app/demo/appointmentWorkflow.ts');
+const treatment={id:5,patientId:1,type:'Whitening',category:'Cosmetic',cost:6000,priceKnown:true,status:'In progress'};
+const visit={id:9,patientId:1,treatmentId:5,services:[{treatmentId:5,type:'Old name',cost:999,priceKnown:false,delivered:true}],date:'2026-10-27',time:'10:00 AM',note:'Session notes'};
+const saved=resolveAppointment(visit,[treatment]);
+assert.equal(saved.services[0].cost,6000);assert.equal(saved.services[0].type,'Whitening');assert.equal(saved.services[0].delivered,true);assert.equal(saved.note,'Session notes');assert.equal(treatment.status,'In progress');
+assert.throws(()=>resolveAppointment({...visit,patientId:2},[treatment]));
+assert.throws(()=>resolveAppointment({...visit,services:[]},[treatment]));
+const linkedReceipt={id:'r',appointmentId:9,treatmentId:6,amount:500,date:'2026-10-27',method:'Cash'};
+const detached=reconcileVisitReceipts([linkedReceipt],saved)[0];
+assert.equal(detached.appointmentId,undefined);assert.equal(detached.amount,500);assert.equal(detached.treatmentId,6);
+assert.equal(reconcileVisitReceipts([{...linkedReceipt,treatmentId:5}],saved)[0].appointmentId,9);
+console.log('Appointment checks passed: shared prices, session flags, patient ownership, and preserved receipts after unlinking.');
+
+assert.equal(planStatus({id:2,treatmentId:5,mode:'cash',pricePending:true,installments:[{id:'pending',due:'',amount:0,paid:0}]}),'Price pending');
+assert.equal(planStatus({id:3,treatmentId:5,mode:'cash',installments:[{id:'cash',due:'',amount:1000,paid:0}]}),'Active');

@@ -1,0 +1,17 @@
+const fs=require('node:fs');const ts=require('typescript');const assert=require('node:assert/strict');
+require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
+const {syncPlanPayments,allocatePlanReceipts}=require('../src/app/demo/manageData.ts');
+const {sumAmounts,financialSummary,initialReceipts,initialExpenses}=require('../src/app/demo/finance.ts');
+const {initialPlans,demoDate}=require('../src/app/demo/data.ts');
+const changed=structuredClone(initialPlans[0]);changed.installments=[{id:'new-1',due:'2026-10-26',amount:5000,paid:0},{id:'new-2',due:'2026-11-01',amount:25000,paid:0}];
+const reallocated=allocatePlanReceipts(changed,initialReceipts);
+assert.equal(sumAmounts(reallocated),sumAmounts(initialReceipts));
+assert.equal(new Set(reallocated.map(r=>r.id)).size,reallocated.length);
+let [synced]=syncPlanPayments([changed],reallocated);assert.equal(synced.installments[0].paid,5000);assert.equal(synced.installments[1].paid,5000);
+const twice=allocatePlanReceipts({...changed,installments:[{id:'third',due:demoDate,amount:30000,paid:0}]},reallocated);
+assert.equal(sumAmounts(twice),sumAmounts(initialReceipts));assert.equal(new Set(twice.map(r=>r.id)).size,twice.length);
+const deleted=initialReceipts.filter(r=>r.id!=='r1');assert.equal(syncPlanPayments(initialPlans,deleted)[0].installments[0].paid,0);
+const deletedSummary=financialSummary(deleted,initialExpenses,initialPlans,demoDate,'Month');assert.equal(deletedSummary.outstanding,110000);assert.equal(deletedSummary.collected,160000);
+assert.throws(()=>allocatePlanReceipts({...changed,installments:[{id:'too-small',due:demoDate,amount:5000,paid:0}]},initialReceipts));
+const edited=initialReceipts.map(r=>r.id==='r1'?{...r,amount:5000}:r);assert.equal(syncPlanPayments(initialPlans,edited)[0].installments[0].paid,5000);
+console.log('Management checks passed: receipt edits/deletes, synchronized plan balances, schedule redistribution, unique receipt IDs, preserved collections, and overpayment protection.');

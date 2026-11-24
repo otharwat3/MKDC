@@ -1,0 +1,13 @@
+const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
+require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
+const {emptyClinic,normaliseClinic}=require('../src/app/backend/clinicState.ts');
+const source=emptyClinic();source.patients=[{id:1,name:'Test'}];source.treatmentRecords=[{id:101,patientId:1,cost:1000,priceKnown:true}];
+let state=normaliseClinic(source);assert.equal(state.rawPlans.length,1);assert.equal(state.rawPlans[0].mode,'cash');assert.equal(state.rawPlans[0].installments[0].amount,1000);assert.equal(source.rawPlans.length,0);
+const installment=state.rawPlans[0].installments[0].id;
+assert.deepEqual(normaliseClinic(state),state,'Repeated normalization must not create duplicate plans');
+state.receipts=[{id:'r',treatmentId:101,amount:400}];state=normaliseClinic(state);assert.equal(state.receipts[0].installmentId,installment);
+state.treatmentRecords[0].cost=1500;state=normaliseClinic(state);assert.equal(state.rawPlans[0].installments[0].amount,1500);assert.equal(state.receipts[0].amount,400);
+state.rawPlans[0].mode='dated';state.rawPlans[0].installments=[{id:'a',due:'2026-12-01',amount:500,paid:0},{id:'b',due:'2026-12-15',amount:1000,paid:0}];
+assert.deepEqual(normaliseClinic(state).rawPlans,state.rawPlans,'Explicit installments must remain intact');
+const pending=emptyClinic();pending.treatmentRecords=[{id:102,patientId:1,cost:0,priceKnown:false}];assert.equal(normaliseClinic(pending).rawPlans[0].pricePending,true);
+console.log('Persistence state checks passed: default cash, stable plan IDs, preserved installments and receipts, updated shared prices, and pending prices.');
