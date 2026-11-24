@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "MK Dental Clinic preview",
+			"type": "shell",
+			"command": "cd prototype && pnpm run dev -- --host 0.0.0.0 --port 5173",
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
