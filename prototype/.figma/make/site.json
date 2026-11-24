@@ -1,0 +1,11 @@
+{
+  "description": "Private clinic workspace for patients, appointments, treatments, and payments in EGP.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "MK Dental Clinic"
+}
