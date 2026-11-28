@@ -1,0 +1,43 @@
+# Dependencies and package-manager caches (at any depth)
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+
+# Generated builds, previews, and test reports
+dist/
+build/
+.vite/
+.cache/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+
+# Local credentials and environment files; commit placeholders only
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# OS/editor files and logs
+.DS_Store
+.AppleDouble/
+__MACOSX/
+.vscode/
+.idea/
+*.log
+logs/
+.tmp-*
+.claude-replay.*
+
+# Historical exports and screenshots stay on this computer
+/_local/
+/*.zip
+/*.png
+/prototype/*.zip
+/prototype/prototype/
