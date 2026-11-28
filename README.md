@@ -47,12 +47,12 @@ Keep the app root directory as `prototype`.
 
 For **Cloudflare Pages**:
 
-- Build command: `npm run build`
+- Build command: `pnpm run build`
 - Output directory: `dist`
 
 For the existing **Cloudflare Worker named mkdc**:
 
-- Build command: `npm install && npm run build`
+- Build command: `pnpm run build`
 - Deploy command: `npx wrangler deploy --config wrangler.jsonc`
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as Cloudflare build environment variables. Copy their values from your local environment file or Supabase Connect panel. Cloudflare does not receive `.env.local` from Git.
