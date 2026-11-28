@@ -13,7 +13,8 @@
     "test:management": "node tests/manage-data.cjs",
     "test:patient": "node tests/patient-workflow.cjs",
     "test:backend": "node tests/backend.mjs",
-    "test:backend-state": "node tests/backend-state.cjs"
+    "test:backend-state": "node tests/backend-state.cjs",
+    "deploy:cloudflare": "npm run build && npx wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

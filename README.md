@@ -53,8 +53,10 @@ For **Cloudflare Pages**:
 For the existing **Cloudflare Worker named mkdc**:
 
 - Build command: `npm install && npm run build`
-- Deploy command: `npx wrangler deploy --assets ./dist --name mkdc --compatibility-date 2026-11-24`
+- Deploy command: `npx wrangler deploy --config wrangler.jsonc`
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as Cloudflare build environment variables. Copy their values from your local environment file or Supabase Connect panel. Cloudflare does not receive `.env.local` from Git.
 
 Pushes can trigger deployment when the GitHub integration is enabled. Database migrations are applied separately through Supabase; frontend deployment does not run them.
+
+`prototype/wrangler.jsonc` explicitly deploys the built `dist` directory. Never use `prototype` itself as the assets directory. The source `index.html` references TypeScript and cannot run as a static deployment.
